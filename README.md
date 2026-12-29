@@ -1,0 +1,61 @@
+# HAProxy for Nix
+
+This is a proof of concept on how easy it is to package something for Nixpkgs,
+compared to Debian.
+
+In the commands below, all uses of `.#` can be replaced by
+`github:vincentbernat/haproxy-nix#` instead of working from a checkout of this
+directory.
+
+## Backports
+
+We just need to override the nixpkgs input.
+
+```console
+$ nix run --override-input nixpkgs nixpkgs/nixos-26.05 .# -- -v
+HAProxy version 3.5.2-796b07c 2026/12/23 - https://haproxy.org/
+Status: stable branch - will stop receiving fixes around Q1 2028.
+Known bugs: http://www.haproxy.org/bugs/bugs-3.5.2.html
+Running on: Linux 7.3.11+deb14-amd64 #1 SMP PREEMPT_DYNAMIC Debian 7.3.11-1 (2026-12-23) x86_64
+```
+
+## Use AWS-LC
+
+The recipe has an option to select the TLS library.
+
+```console
+$ nix run .#haproxy.aws-lc -- -vv | grep 'SSL library version'
+Built with SSL library version : OpenSSL 1.1.1 (compatible; AWS-LC 5.16.0)
+Running on SSL library version : AWS-LC 5.16.0
+```
+
+## Multiple versions
+
+Each supported branch has its own package. `haproxy` is an alias for
+the latest version.
+
+```console
+$ nix run .#haproxy_2_8 -- -v
+HAProxy version 2.8.35-6a97b7a 2026/12/23 - https://haproxy.org/
+Status: long-term supported branch - will stop receiving fixes around Q2 2028.
+Known bugs: http://www.haproxy.org/bugs/bugs-2.8.35.html
+Running on: Linux 7.3.11+deb14-amd64 #1 SMP PREEMPT_DYNAMIC Debian 7.3.11-1 (2026-12-23) x86_64
+```
+
+The versions are in `versions.json`. To update this file:
+
+```console
+$ ./update.py
+```
+
+## Cross-compilation
+
+Possible too!
+
+```console
+$ nix run .#pkgsCross.aarch64-multiplatform.haproxy_3_2 -- -v
+HAProxy version 3.2.31-75b34d3 2026/12/23 - https://haproxy.org/
+Status: long-term supported branch - will stop receiving fixes around Q2 2030.
+Known bugs: http://www.haproxy.org/bugs/bugs-3.2.31.html
+Running on: Linux 7.3.11+deb14-amd64 #1 SMP PREEMPT_DYNAMIC Debian 7.3.11-1 (2026-12-23) aarch64
+```
