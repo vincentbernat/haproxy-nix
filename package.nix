@@ -66,6 +66,12 @@ stdenv.mkDerivation (finalAttrs: {
           "linux-glibc"
         else if stdenv.hostPlatform.isDarwin then
           "osx"
+        else if stdenv.hostPlatform.isFreeBSD then
+          "freebsd"
+        else if stdenv.hostPlatform.isOpenBSD then
+          "openbsd"
+        else if stdenv.hostPlatform.isNetBSD then
+          "netbsd"
         else
           "generic"
       )
@@ -124,7 +130,7 @@ stdenv.mkDerivation (finalAttrs: {
       hardware.
     '';
     maintainers = with lib.maintainers; [ vifino ];
-    platforms = with lib.platforms; linux ++ darwin;
+    platforms = lib.platforms.unix;
     mainProgram = "haproxy";
   };
 })
