@@ -6,10 +6,14 @@
   sslLibrary ? "openssl",
   stdenv,
   lib,
+  bashNonInteractive,
   callPackage,
+  curl,
   fetchpatch2,
   fetchurl,
   nixosTests,
+  python3,
+  socat,
   zlib,
   libxcrypt,
   aws-lc,
@@ -51,7 +55,10 @@ stdenv.mkDerivation (finalAttrs: {
     inherit (release) hash;
   };
 
+  strictDeps = true;
+
   buildInputs = [
+    bashNonInteractive
     sslPkg
     zlib
     libxcrypt
@@ -124,6 +131,24 @@ stdenv.mkDerivation (finalAttrs: {
   ++ [ "CC=${stdenv.cc.targetPrefix}cc" ];
 
   enableParallelBuilding = true;
+
+  doCheck = stdenv.hostPlatform.isLinux;
+  nativeCheckInputs = [
+    (callPackage ./vtest.nix { })
+    curl
+    openssl
+    python3
+    socat
+  ];
+  checkPhase = ''
+    runHook preCheck
+    patchShebangs scripts reg-tests
+    find reg-tests -name '*.vtc' -exec sed -i "s,/bin/true,$(type -P true),g" {} +
+    # There is no /etc/resolv.conf in the sandbox, so no default resolver.
+    sed -i '/resp.body ~ ".*haproxy_resolver/d' reg-tests/contrib/prometheus.vtc
+    make reg-tests REGTESTS_TYPES=default,bug,devel -- --j $NIX_BUILD_CORES
+    runHook postCheck
+  '';
 
   passthru = {
     tests.haproxy = nixosTests.haproxy;
