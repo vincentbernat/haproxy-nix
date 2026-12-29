@@ -10,8 +10,14 @@
       forAllSystems = nixpkgs.lib.genAttrs systems;
     in
     {
+      legacyPackages = forAllSystems (
+        system:
+        nixpkgs.legacyPackages.${system}.extend (
+          final: prev: { haproxy = final.callPackage ./package.nix { }; }
+        )
+      );
       packages = forAllSystems (system: rec {
-        haproxy = nixpkgs.legacyPackages.${system}.callPackage ./package.nix { };
+        haproxy = self.legacyPackages.${system}.haproxy;
         default = haproxy;
       });
     };
