@@ -5,6 +5,7 @@
   sslLibrary ? "openssl",
   stdenv,
   lib,
+  callPackage,
   fetchpatch2,
   fetchurl,
   nixosTests,
@@ -111,7 +112,10 @@ stdenv.mkDerivation (finalAttrs: {
 
   enableParallelBuilding = true;
 
-  passthru.tests.haproxy = nixosTests.haproxy;
+  passthru = {
+    aws-lc = callPackage ./package.nix { sslLibrary = "aws-lc"; };
+    tests.haproxy = nixosTests.haproxy;
+  };
 
   meta = {
     changelog = "https://www.haproxy.org/download/${lib.versions.majorMinor finalAttrs.version}/src/CHANGELOG";
