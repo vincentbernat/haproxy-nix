@@ -6,19 +6,28 @@
   outputs =
     { self, nixpkgs }:
     let
-      systems = nixpkgs.lib.systems.flakeExposed;
-      forAllSystems = nixpkgs.lib.genAttrs systems;
+      inherit (nixpkgs) lib;
+      systems = lib.systems.flakeExposed;
+      forAllSystems = lib.genAttrs systems;
+      branches = lib.attrNames (lib.importJSON ./versions.json);
+      overlay =
+        final: prev:
+        {
+          haproxy = final.haproxy_3_5;
+        }
+        // lib.genAttrs' branches (branch: {
+          name = "haproxy_" + lib.replaceStrings [ "." ] [ "_" ] branch;
+          value = final.callPackage ./package.nix { inherit branch; };
+        });
     in
     {
-      legacyPackages = forAllSystems (
+      legacyPackages = forAllSystems (system: nixpkgs.legacyPackages.${system}.extend overlay);
+      packages = forAllSystems (
         system:
-        nixpkgs.legacyPackages.${system}.extend (
-          final: prev: { haproxy = final.callPackage ./package.nix { }; }
-        )
+        let
+          pkgs = self.legacyPackages.${system};
+        in
+        overlay pkgs pkgs // { default = pkgs.haproxy; }
       );
-      packages = forAllSystems (system: rec {
-        haproxy = self.legacyPackages.${system}.haproxy;
-        default = haproxy;
-      });
     };
 }

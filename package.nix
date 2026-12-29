@@ -1,4 +1,5 @@
 {
+  branch,
   useLua ? true,
   usePcre ? true,
   withPrometheusExporter ? true,
@@ -14,6 +15,7 @@
   aws-lc,
   libressl,
   openssl,
+  lua5_4,
   lua5_5,
   pcre2,
 }:
@@ -24,6 +26,7 @@ assert lib.assertOneOf "sslLibrary" sslLibrary [
   "openssl"
 ];
 let
+  release = (lib.importJSON ./versions.json).${branch};
   sslPkgs = {
     inherit
       libressl
@@ -37,14 +40,15 @@ let
     };
   };
   sslPkg = sslPkgs.${sslLibrary};
+  lua = if lib.versionAtLeast branch "3.2" then lua5_5 else lua5_4;
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "haproxy";
-  version = "3.5.2";
+  inherit (release) version;
 
   src = fetchurl {
     url = "https://www.haproxy.org/download/${lib.versions.majorMinor finalAttrs.version}/src/haproxy-${finalAttrs.version}.tar.gz";
-    hash = "sha256-wgqfmXhPOcoPGY3wIg24TOa+LIC+19TNF8VAHImSueo=";
+    inherit (release) hash;
   };
 
   buildInputs = [
@@ -52,7 +56,7 @@ stdenv.mkDerivation (finalAttrs: {
     zlib
     libxcrypt
   ]
-  ++ lib.optional useLua lua5_5
+  ++ lib.optional useLua lua
   ++ lib.optional usePcre pcre2;
 
   # TODO: make it work on bsd as well
@@ -84,14 +88,23 @@ stdenv.mkDerivation (finalAttrs: {
     "USE_OPENSSL=yes"
     "SSL_INC=${lib.getDev sslPkg}/include"
     "SSL_LIB=${lib.getDev sslPkg}/lib"
+  ]
+  # HAProxy 2.6 does not support QUIC with OpenSSL.
+  ++ lib.optionals (sslLibrary != "openssl" || lib.versionAtLeast branch "2.8") [
     "USE_QUIC=yes"
   ]
   ++ lib.optionals (sslLibrary == "aws-lc") [
     "USE_OPENSSL_AWSLC=true"
   ]
-  ++ lib.optionals (sslLibrary == "openssl" && lib.versionOlder openssl.version "3.5.2") [
-    "USE_QUIC_OPENSSL_COMPAT=yes"
-  ]
+  ++ lib.optionals
+    (
+      sslLibrary == "openssl"
+        && lib.versionAtLeast branch "2.8"
+        && (lib.versionOlder openssl.version "3.5.2" || lib.versionOlder branch "3.2")
+    )
+    [
+      "USE_QUIC_OPENSSL_COMPAT=yes"
+    ]
   ++ lib.optionals usePcre [
     "USE_PCRE2=yes"
     "USE_PCRE2_JIT=yes"
@@ -99,8 +112,8 @@ stdenv.mkDerivation (finalAttrs: {
   ++ lib.optionals useLua [
     "USE_LUA=yes"
     "LUA_LIB_NAME=lua"
-    "LUA_LIB=${lua5_5}/lib"
-    "LUA_INC=${lua5_5}/include"
+    "LUA_LIB=${lua}/lib"
+    "LUA_INC=${lua}/include"
   ]
   ++ lib.optionals stdenv.hostPlatform.isLinux [
     "USE_GETADDRINFO=1"
@@ -113,8 +126,14 @@ stdenv.mkDerivation (finalAttrs: {
   enableParallelBuilding = true;
 
   passthru = {
-    aws-lc = callPackage ./package.nix { sslLibrary = "aws-lc"; };
     tests.haproxy = nixosTests.haproxy;
+    updateScript = ./update.py;
+  }
+  // lib.optionalAttrs (lib.versionAtLeast branch "3.0") {
+    aws-lc = callPackage ./package.nix {
+      inherit branch;
+      sslLibrary = "aws-lc";
+    };
   };
 
   meta = {
