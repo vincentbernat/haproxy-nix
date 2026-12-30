@@ -13,7 +13,7 @@ directory.
 
 ## Binary cache
 
-Packages for x86-64 Linux are available on Cachix. Add this to `nix.conf`:
+Packages for x86-64 and ARM64 Linux are available on Cachix. Add this to `nix.conf`:
 
 ```ini
 extra-substituters = https://haproxy-nix.cachix.org

@@ -34,7 +34,7 @@ jobs:
 
   build:
     needs: packages
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.system == 'aarch64-linux' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     permissions:
       contents: read
     strategy:
@@ -42,10 +42,15 @@ jobs:
       matrix:
         package: ${{ fromJSON(needs.packages.outputs.packages) }}
         nixpkgs: [locked, stable]
-    name: ${{ matrix.package }} (${{ matrix.nixpkgs }})
+        system: [x86_64-linux, aarch64-linux]
+        exclude:
+          - nixpkgs: stable
+            system: aarch64-linux
+    name: ${{ matrix.package }} (${{ matrix.nixpkgs }}, ${{ matrix.system }})
     env:
       PACKAGE: ${{ matrix.package }}
       NIXPKGS: ${{ matrix.nixpkgs }}
+      SYSTEM: ${{ matrix.system }}
       STABLE: ${{ needs.packages.outputs.stable }}
     steps:
       - uses: actions/checkout@v7
@@ -70,4 +75,4 @@ jobs:
         run: |
           path=$(readlink -f result)
           cachix push haproxy-nix "$path"
-          cachix pin haproxy-nix "$PACKAGE" "$path" --keep-revisions 1
+          cachix pin haproxy-nix "$PACKAGE-$SYSTEM" "$path" --keep-revisions 1
