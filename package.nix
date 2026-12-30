@@ -103,15 +103,16 @@ stdenv.mkDerivation (finalAttrs: {
   ++ lib.optionals (sslLibrary == "aws-lc") [
     "USE_OPENSSL_AWSLC=true"
   ]
-  ++ lib.optionals
-    (
-      sslLibrary == "openssl"
+  ++
+    lib.optionals
+      (
+        sslLibrary == "openssl"
         && lib.versionAtLeast branch "2.8"
         && (lib.versionOlder openssl.version "3.5.2" || lib.versionOlder branch "3.2")
-    )
-    [
-      "USE_QUIC_OPENSSL_COMPAT=yes"
-    ]
+      )
+      [
+        "USE_QUIC_OPENSSL_COMPAT=yes"
+      ]
   ++ lib.optionals usePcre [
     "USE_PCRE2=yes"
     "USE_PCRE2_JIT=yes"
