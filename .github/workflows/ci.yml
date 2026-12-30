@@ -55,7 +55,6 @@ jobs:
           name: haproxy-nix
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
           skipPush: ${{ github.ref != 'refs/heads/main' }}
-      # By default, use the version of nixpkgs in flake.lock.
       - name: Build package
         run: |
           args=()
@@ -64,7 +63,6 @@ jobs:
           fi
           nix build --print-build-logs "${args[@]}" ".#$PACKAGE"
       - run: ./result/bin/haproxy -vv
-      # Cachix never evicts pinned packages.
       - name: Pin package
         if: github.ref == 'refs/heads/main' && matrix.nixpkgs == 'locked'
         env:
