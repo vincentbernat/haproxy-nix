@@ -1,5 +1,12 @@
 {
-  branch,
+  # Use the latest LTS by default. LTS versions have an even minor number.
+  branch ? lib.last (
+    lib.naturalSort (
+      lib.filter (branch: lib.mod (lib.toInt (lib.versions.minor branch)) 2 == 0) (
+        lib.attrNames (lib.importJSON ./versions.json)
+      )
+    )
+  ),
   useLua ? true,
   usePcre ? true,
   withPrometheusExporter ? true,
@@ -178,7 +185,10 @@ stdenv.mkDerivation (finalAttrs: {
       tens of thousands of connections is clearly realistic with todays
       hardware.
     '';
-    maintainers = with lib.maintainers; [ vifino vincentbernat ];
+    maintainers = with lib.maintainers; [
+      vifino
+      vincentbernat
+    ];
     platforms = lib.platforms.unix;
     mainProgram = "haproxy";
   };

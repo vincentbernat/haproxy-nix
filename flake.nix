@@ -13,7 +13,7 @@
       overlay =
         final: prev:
         {
-          haproxy = final.haproxy_3_5;
+          haproxy = final.callPackage ./package.nix { };
         }
         // lib.genAttrs' branches (branch: {
           name = "haproxy_" + lib.replaceStrings [ "." ] [ "_" ] branch;

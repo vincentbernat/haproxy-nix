@@ -25,9 +25,9 @@ We just need to override the nixpkgs input.
 
 ```console
 $ nix run --override-input nixpkgs nixpkgs/nixos-26.05 .# -- -v
-HAProxy version 3.5.2-796b07c 2026/12/23 - https://haproxy.org/
-Status: stable branch - will stop receiving fixes around Q1 2028.
-Known bugs: http://www.haproxy.org/bugs/bugs-3.5.2.html
+HAProxy version 3.4.11-d76dac1 2026/12/23 - https://haproxy.org/
+Status: long-term supported branch - will stop receiving fixes around Q2 2031.
+Known bugs: http://www.haproxy.org/bugs/bugs-3.4.11.html
 Running on: Linux 7.3.11+deb14-amd64 #1 SMP PREEMPT_DYNAMIC Debian 7.3.11-1 (2026-12-23) x86_64
 ```
 
@@ -44,7 +44,7 @@ Running on SSL library version : AWS-LC 5.16.0
 ## Multiple versions
 
 Each supported branch has its own package. `haproxy` is an alias for
-the latest version.
+the latest LTS version.
 
 ```console
 $ nix run .#haproxy_2_8 -- -v
