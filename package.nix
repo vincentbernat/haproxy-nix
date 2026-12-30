@@ -178,7 +178,7 @@ stdenv.mkDerivation (finalAttrs: {
       tens of thousands of connections is clearly realistic with todays
       hardware.
     '';
-    maintainers = with lib.maintainers; [ vifino ];
+    maintainers = with lib.maintainers; [ vifino vincentbernat ];
     platforms = lib.platforms.unix;
     mainProgram = "haproxy";
   };
