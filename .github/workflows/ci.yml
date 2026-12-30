@@ -18,12 +18,19 @@ jobs:
       contents: read
     outputs:
       packages: ${{ steps.packages.outputs.packages }}
+      stable: ${{ steps.stable.outputs.stable }}
     steps:
       - uses: actions/checkout@v7
       - id: packages
         run: |
           packages=$(jq -c '[keys_unsorted[] | "haproxy_" + gsub("[.]"; "_")] + ["haproxy.aws-lc"]' versions.json)
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
+      - id: stable
+        shell: bash
+        run: |
+          stable=$(git ls-remote --refs --tags https://github.com/NixOS/nixpkgs '[0-9][0-9].[0-9][0-9]' \
+            | sed 's,.*/,,' | sort -V | tail -n 1)
+          echo "stable=nixos-$stable" >> "$GITHUB_OUTPUT"
 
   build:
     needs: packages
@@ -34,11 +41,12 @@ jobs:
       fail-fast: false
       matrix:
         package: ${{ fromJSON(needs.packages.outputs.packages) }}
-        nixpkgs: [nixos-unstable, nixos-26.11]
+        nixpkgs: [unstable, stable]
     name: ${{ matrix.package }} (${{ matrix.nixpkgs }})
     env:
       PACKAGE: ${{ matrix.package }}
       NIXPKGS: ${{ matrix.nixpkgs }}
+      STABLE: ${{ needs.packages.outputs.stable }}
     steps:
       - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v32
@@ -47,12 +55,12 @@ jobs:
           name: haproxy-nix
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
           skipPush: ${{ github.ref != 'refs/heads/main' }}
-      # The version of nixos-unstable is the one in flake.lock.
+      # For unstable, use the version in flake.lock.
       - name: Build package
         run: |
           args=()
-          if [ "$NIXPKGS" != nixos-unstable ]; then
-            args+=(--override-input nixpkgs "github:NixOS/nixpkgs/$NIXPKGS")
+          if [ "$NIXPKGS" = stable ]; then
+            args+=(--override-input nixpkgs "github:NixOS/nixpkgs/$STABLE")
           fi
           nix build --print-build-logs "${args[@]}" ".#$PACKAGE"
       - run: ./result/bin/haproxy -vv
