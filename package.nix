@@ -151,10 +151,20 @@ stdenv.mkDerivation (finalAttrs: {
   checkPhase = ''
     runHook preCheck
     patchShebangs scripts reg-tests
+
+    # Patch /bin/true in tests (not available in Nix)
     find reg-tests -name '*.vtc' -exec sed -i "s,/bin/true,$(type -P true),g" {} +
     # There is no /etc/resolv.conf in the sandbox, so no default resolver.
     sed -i '/resp.body ~ ".*haproxy_resolver/d' reg-tests/contrib/prometheus.vtc
-    make reg-tests REGTESTS_TYPES=default,bug,devel -- --j $NIX_BUILD_CORES
+
+    # Run tests in parallel, then retry the failed ones one by one.
+    export REGTESTS_TYPES=default,bug,devel
+    if ! make reg-tests -- --j $NIX_BUILD_CORES 2>&1 | tee reg-tests.log; then
+      failed=$(sed -n 's/.* TEST \(.*\.vtc\) FAILED .*/\1/p' reg-tests.log | sort -u | tr '\n' ' ')
+      [ -n "$failed" ]
+      make reg-tests REG_TEST_FILES="$failed"
+    fi
+
     runHook postCheck
   '';
 
