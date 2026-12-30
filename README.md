@@ -3,6 +3,9 @@
 This is a proof of concept on how easy it is to package something for Nixpkgs,
 compared to Debian.
 
+> [!CAUTION]
+> Please do not use it for production. This repository is a proof of concept.
+
 In the commands below, all uses of `.#` can be replaced by
 `github:vincentbernat/haproxy-nix#` instead of working from a checkout of this
 directory.
