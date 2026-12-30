@@ -7,6 +7,15 @@ In the commands below, all uses of `.#` can be replaced by
 `github:vincentbernat/haproxy-nix#` instead of working from a checkout of this
 directory.
 
+## Binary cache
+
+Packages for x86-64 Linux are available on Cachix. Add this to `nix.conf`:
+
+```ini
+extra-substituters = https://haproxy-nix.cachix.org
+extra-trusted-public-keys = haproxy-nix.cachix.org-1:qOfg/bWUrJGVDEqBC4V+vx5hi5phllBjBExhW1dqfmY=
+```
+
 ## Backports
 
 We just need to override the nixpkgs input.
