@@ -1,10 +1,11 @@
 # HAProxy for Nix
 
-This is a proof of concept on how easy it is to package something for Nixpkgs,
-compared to Debian.
+This repository provides all supported versions of HAProxy for Nixpkgs.
 
 > [!CAUTION]
-> Please do not use it for production. This repository is a proof of concept.
+> Please do not use it for production. This repository is a proof of concept to
+> show how Nix tooling enable a self-maintained repository for all supported
+> versions of HAProxy.
 
 In the commands below, all uses of `.#` can be replaced by
 `github:vincentbernat/haproxy-nix#` instead of working from a checkout of this
