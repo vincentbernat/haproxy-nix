@@ -1,0 +1,52 @@
+---
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      packages: ${{ steps.packages.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: packages
+        run: |
+          packages=$(jq -c '[keys_unsorted[] | "haproxy_" + gsub("[.]"; "_")] + ["haproxy.aws-lc"]' versions.json)
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write  # Needed to remove old caches.
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.packages.outputs.packages) }}
+    name: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-${{ matrix.package }}-${{ hashFiles('*.nix', 'flake.lock', 'versions.json') }}
+          restore-prefixes-first-match: nix-${{ matrix.package }}-
+          gc-max-store-size-linux: 1G
+          purge: ${{ github.ref == 'refs/heads/main' }}
+          purge-prefixes: nix-${{ matrix.package }}-
+          purge-created: 0
+          purge-primary-key: never
+      - run: nix build --print-build-logs ".#${{ matrix.package }}"
+      - run: ./result/bin/haproxy -vv

@@ -1,0 +1,54 @@
+---
+name: Update
+
+on:
+  schedule:
+    # versions.json, every day
+    - cron: "17 4 * * *"
+    # flake.lock, every Monday
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      file:
+        description: File to update
+        type: choice
+        options:
+          - versions.json
+          - flake.lock
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      FILE: ${{ inputs.file || (github.event.schedule == '17 6 * * 1' && 'flake.lock' || 'versions.json') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - name: Update versions.json
+        if: env.FILE == 'versions.json'
+        run: ./update.py
+      - name: Update flake.lock
+        if: env.FILE == 'flake.lock'
+        run: nix flake update
+      - name: Check for changes
+        id: diff
+        run: |
+          if git diff --quiet -- "$FILE"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build all packages
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          jq -r '(keys_unsorted[] | ".#haproxy_" + gsub("[.]"; "_")), ".#haproxy.aws-lc"' versions.json \
+            | xargs nix build --print-build-logs --no-link --max-jobs 1
+      - name: Commit
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update $FILE" -- "$FILE"
+          git push
