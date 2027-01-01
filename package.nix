@@ -170,8 +170,6 @@ stdenv.mkDerivation (finalAttrs: {
   passthru = {
     tests.haproxy = nixosTests.haproxy;
     updateScript = ./update.py;
-  }
-  // lib.optionalAttrs (lib.versionAtLeast branch "3.0") {
     aws-lc = callPackage ./package.nix {
       inherit branch;
       sslLibrary = "aws-lc";
