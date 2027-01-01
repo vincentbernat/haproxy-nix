@@ -73,7 +73,6 @@ stdenv.mkDerivation (finalAttrs: {
   ++ lib.optional useLua lua
   ++ lib.optional usePcre pcre2;
 
-  # TODO: make it work on bsd as well
   makeFlags = [
     "PREFIX=${placeholder "out"}"
     (
