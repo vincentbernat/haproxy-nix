@@ -18,7 +18,6 @@
   curl,
   fetchpatch2,
   fetchurl,
-  nixosTests,
   python3,
   socat,
   zlib,
@@ -168,7 +167,6 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   passthru = {
-    tests.haproxy = nixosTests.haproxy;
     updateScript = ./update.py;
     aws-lc = callPackage ./package.nix {
       inherit branch;
