@@ -20,6 +20,31 @@ extra-substituters = https://haproxy-nix.cachix.org
 extra-trusted-public-keys = haproxy-nix.cachix.org-1:qOfg/bWUrJGVDEqBC4V+vx5hi5phllBjBExhW1dqfmY=
 ```
 
+Or use it directly in your `flake.nix`:
+
+```nix
+{
+  nixConfig = {
+    extra-substituters = [ "https://haproxy-nix.cachix.org" ];
+    extra-trusted-public-keys = [
+      "haproxy-nix.cachix.org-1:qOfg/bWUrJGVDEqBC4V+vx5hi5phllBjBExhW1dqfmY="
+    ];
+  };
+
+  inputs.haproxy-nix.url = "github:vincentbernat/haproxy-nix";
+
+  outputs =
+    { self, haproxy-nix }:
+    {
+      packages.x86_64-linux.default = haproxy-nix.packages.x86_64-linux.haproxy;
+    };
+}
+```
+
+Nix asks for a confirmation before using these settings. You also need to be a
+trusted user of the Nix daemon. Do not override the `nixpkgs` input of
+`haproxy-nix` if you want to rely on the cache.
+
 ## Backports
 
 We just need to override the nixpkgs input.
