@@ -45,6 +45,33 @@ Nix asks for a confirmation before using these settings. You also need to be a
 trusted user of the Nix daemon. Do not override the `nixpkgs` input of
 `haproxy-nix` if you want to rely on the cache.
 
+## Overlay
+
+The overlay replaces `haproxy` in nixpkgs and adds a package for each supported
+branch, like `haproxy_3_2`:
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    haproxy-nix.url = "github:vincentbernat/haproxy-nix";
+    haproxy-nix.inputs.nixpkgs.follows = "nixpkgs";
+  };
+
+  outputs =
+    { nixpkgs, haproxy-nix, ... }:
+    let
+      pkgs = import nixpkgs {
+        system = "x86_64-linux";
+        overlays = [ haproxy-nix.overlays.default ];
+      };
+    in
+    {
+      packages.x86_64-linux.default = pkgs.haproxy_3_2;
+    };
+}
+```
+
 ## Backports
 
 We just need to override the nixpkgs input.

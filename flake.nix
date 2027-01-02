@@ -21,6 +21,7 @@
         });
     in
     {
+      overlays.default = overlay;
       legacyPackages = forAllSystems (system: nixpkgs.legacyPackages.${system}.extend overlay);
       packages = forAllSystems (
         system:
